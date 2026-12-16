@@ -1,3 +1,4 @@
+import { EXPORT_PERIOD_LABELS, ExportPeriod } from '../utils/export-period';
 import { Markup } from 'telegraf';
 import { InlineKeyboardMarkup } from 'telegraf/types';
 
@@ -23,12 +24,12 @@ export function mainInlineKeyboard(): { reply_markup: InlineKeyboardMarkup } {
   ]);
 }
 
-export function exportKeyboard(groupId: string): { reply_markup: InlineKeyboardMarkup } {
+export function exportKeyboard(_groupId?: string): { reply_markup: InlineKeyboardMarkup } {
   return Markup.inlineKeyboard([
     [
-      Markup.button.callback('📄 PDF', `export:pdf:${groupId}`),
-      Markup.button.callback('📊 CSV', `export:csv:${groupId}`),
-      Markup.button.callback('📈 Excel', `export:excel:${groupId}`),
+      // groupId callback'ga qo'yilmaydi — guruh ctx.dbGroup dan olinadi (begona id bilan so'rov bo'lmasin).
+      Markup.button.callback('📈 Excel', 'export:excel'),
+      Markup.button.callback('📊 CSV', 'export:csv'),
     ],
     [Markup.button.callback('⬅️ Orqaga', 'back:main')],
   ]);
@@ -75,5 +76,14 @@ export function statsNavKeyboard(current: 'today' | 'week' | 'month'): { reply_m
     ],
     [Markup.button.callback('📊 Kategoriyalar', 'stats:categories')],
     [Markup.button.callback('⬅️ Bosh menyu', 'back:main')],
+  ]);
+}
+
+export function exportPeriodKeyboard(format: 'csv' | 'excel'): { reply_markup: InlineKeyboardMarkup } {
+  const b = (p: ExportPeriod) => Markup.button.callback(EXPORT_PERIOD_LABELS[p], `export:${format}:${p}`);
+  return Markup.inlineKeyboard([
+    [b('m0'), b('m1')],
+    [b('y0'), b('all')],
+    [Markup.button.callback('⬅️ Orqaga', 'export:menu')],
   ]);
 }
