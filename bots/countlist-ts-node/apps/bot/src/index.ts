@@ -1,6 +1,7 @@
 import { Telegraf } from 'telegraf';
 import { PrismaClient } from '@prisma/client';
 import { config } from './config';
+import { startIngestServer } from './ingest/server';
 import { logger } from './utils/logger';
 import { BotContext } from './types/context';
 import { groupMiddleware } from './middlewares/group.middleware';
@@ -78,6 +79,11 @@ async function bootstrap() {
 
   await applyBotProfile(bot.telegram, config.bot.adminId);
   reminderService.start(bot.telegram);
+
+  // bot.launch() polling'da bot to'xtaguncha qaytmaydi — server undan OLDIN.
+  if (config.ingest.token) {
+    startIngestServer({ ...config.ingest, prisma, expenseService, entryUi, telegram: bot.telegram });
+  }
 
   if (config.bot.webhookUrl && config.nodeEnv === 'production') {
     await bot.launch({ webhook: { domain: config.bot.webhookUrl } });

@@ -36,5 +36,15 @@ export const config = {
   voice: pickVoiceProvider(process.env),
   // BILLING_ENABLED=1 bo'lmasa paketlar/limitlar butunlay o'chiq (standart).
   billing: loadBillingConfig(process.env),
+  // Ixtiyoriy: telefondagi to'lov bildirishnomalari (MacroDroid → POST /ingest/notification).
+  // INGEST_TOKEN bo'lmasa server ishga tushmaydi.
+  ingest: {
+    token: process.env.INGEST_TOKEN || '',
+    port: parseInt(process.env.INGEST_PORT || '4320'),
+    chatId: process.env.INGEST_CHAT_ID || '',
+    ownerTelegramId: process.env.INGEST_OWNER_TELEGRAM_ID && /^\d+$/.test(process.env.INGEST_OWNER_TELEGRAM_ID)
+      ? BigInt(process.env.INGEST_OWNER_TELEGRAM_ID)
+      : null,
+  },
   nodeEnv: process.env.NODE_ENV || 'development',
 } as const;
