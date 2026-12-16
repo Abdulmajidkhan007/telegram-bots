@@ -3,7 +3,7 @@
 // Tez bildirishnomasini o'qish — toza mantiq. Ishga tushirish: npm test.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { FAILED_RE, parseTezNotification, toQuickEntryText } = require('../dist/ingest/tez-notification');
+const { FAILED_RE, SAVINGS_RE, parseTezNotification, toQuickEntryText } = require('../dist/ingest/tez-notification');
 
 const BEELINE = '💸 4 000.00 uzs\nBeeline\n+998900000000\nBalans 7 778.00 uzs 🎁 Keshbek 40.00 uzs';
 const UMS = '💸 4 000.00 uzs\nUMS\n+998900000000\nBalans 2 838.00 uzs 🎁 Keshbek 40.00 uzs';
@@ -57,4 +57,9 @@ test('boshqa emoji, ruscha Баланс, telefonsiz oluvchi', () => {
 test("o'tmagan to'lov tanib olinadi", () => {
   assert.ok(FAILED_RE.test('🚫 -35 990uzs to‘lov amalga oshmadi\nTelegram'));
   assert.ok(!FAILED_RE.test('💸 4 000.00 uzs\nBeeline\nBalans 7 778.00 uzs'));
+});
+
+test("jamg'armaga o'tkazma tanib olinadi", () => {
+  assert.ok(SAVINGS_RE.test('💸 15 000.00 uzs\nJamg‘armani to‘ldirish "LENOVO"\nBalans 2 678.00 uzs'));
+  assert.ok(!SAVINGS_RE.test('💊 184 000.00 uzs\nOOO MUMIYO ORIGINA'));
 });

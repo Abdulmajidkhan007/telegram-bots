@@ -194,9 +194,10 @@ export class ExpenseService {
    */
   async updateByAuthor(
     params: { expenseId: string; userId: string; groupId: string; notBefore: Date },
-    change: { accountId?: string; categoryId?: string; date?: LocalDate },
+    change: { accountId?: string; categoryId?: string; date?: LocalDate; description?: string },
   ): Promise<boolean> {
     const data: Prisma.ExpenseUncheckedUpdateManyInput = {};
+    if (change.description) data.description = change.description;
     if (change.accountId) data.accountId = change.accountId;
     if (change.categoryId) data.categoryId = change.categoryId;
     if (change.date) Object.assign(data, dateColumns(localDateToStorage(change.date), change.date));

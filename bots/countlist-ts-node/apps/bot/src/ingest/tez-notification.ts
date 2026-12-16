@@ -25,6 +25,8 @@ const INCOME_HINT = /(kirim|tushdi|tushum|qabul qilindi|to['‘’]ldirildi|по
 const PHONE_RE = /^\+?\d[\d\s()-]{8,}$/;
 // O'tmagan to'lov: pul yechilmagan — xarajat emas.
 export const FAILED_RE = /(amalga oshmadi|rad etildi|bekor qilindi|не выполнен|отклон|отмен)/i;
+// O'z jamg'armasiga o'tkazma — pul o'zida qoladi, xarajat emas.
+export const SAVINGS_RE = /jamg['‘’`]?arma|копилк|накоплен/i;
 const SKIP_LINE = /^(balans|keshbek|cashback|баланс|кешбэк)\b/i;
 
 function toNumber(intPart: string, frac?: string): number {

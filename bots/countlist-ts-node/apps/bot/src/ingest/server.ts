@@ -6,7 +6,7 @@ import { ExpenseService } from '../services/expense.service';
 import { EntryUi } from '../handlers/entry.handler';
 import { groupTimeZone } from '../utils/group-time';
 import { logger } from '../utils/logger';
-import { FAILED_RE, parseTezNotification, toQuickEntryText } from './tez-notification';
+import { FAILED_RE, SAVINGS_RE, parseTezNotification, toQuickEntryText } from './tez-notification';
 
 /**
  * Telefondan (MacroDroid) to'lov bildirishnomasi:
@@ -84,6 +84,7 @@ export function startIngestServer(d: IngestDeps): void {
     if (dup) return { status: 200, body: 'takror' };
 
     if (FAILED_RE.test(text)) return { status: 200, body: 'otmagan tolov' };
+    if (SAVINGS_RE.test(text)) return { status: 200, body: 'jamgarma' };
 
     const n = parseTezNotification(text);
     if (!n) {
@@ -106,7 +107,7 @@ export function startIngestServer(d: IngestDeps): void {
     const extra = [n.balance !== null ? `qoldiq ${n.balance.toLocaleString('ru-RU')}` : '', n.cashback ? `keshbek ${n.cashback}` : '']
       .filter(Boolean)
       .join(' · ');
-    const prefix = `📲 Tez${extra ? ` (${extra})` : ''}\n${n.kind === 'income' ? 'Qayerdan keldi?' : 'Bu nima edi?'} Kategoriyani tanlang 👇\n\n`;
+    const prefix = `📲 Tez${extra ? ` (${extra})` : ''}\n${n.kind === 'income' ? 'Qayerdan keldi?' : 'Bu nima edi?'} Kategoriyani tanlang 👇\n✏️ Sabab: shu xabarga reply qilib yozing\n\n`;
     await d.entryUi.postNew(d.telegram, d.chatId, group.id, group.timezone, res.expense.id, prefix);
     return { status: 201, body: 'yozildi' };
   }
