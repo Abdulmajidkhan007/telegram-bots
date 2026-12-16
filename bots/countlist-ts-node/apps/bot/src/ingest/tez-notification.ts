@@ -23,6 +23,8 @@ const MONEY = String.raw`([+-]?)\s*(\d{1,3}(?:[   ]\d{3})+|\d+)(?:[.,](\d{1,2
 const MONEY_RE = new RegExp(MONEY, 'i');
 const INCOME_HINT = /(kirim|tushdi|tushum|qabul qilindi|to['‘’]ldirildi|пополн|зачисл|поступ)/i;
 const PHONE_RE = /^\+?\d[\d\s()-]{8,}$/;
+// O'tmagan to'lov: pul yechilmagan — xarajat emas.
+export const FAILED_RE = /(amalga oshmadi|rad etildi|bekor qilindi|не выполнен|отклон|отмен)/i;
 const SKIP_LINE = /^(balans|keshbek|cashback|баланс|кешбэк)\b/i;
 
 function toNumber(intPart: string, frac?: string): number {

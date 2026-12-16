@@ -6,7 +6,7 @@ import { ExpenseService } from '../services/expense.service';
 import { EntryUi } from '../handlers/entry.handler';
 import { groupTimeZone } from '../utils/group-time';
 import { logger } from '../utils/logger';
-import { parseTezNotification, toQuickEntryText } from './tez-notification';
+import { FAILED_RE, parseTezNotification, toQuickEntryText } from './tez-notification';
 
 /**
  * Telefondan (MacroDroid) to'lov bildirishnomasi:
@@ -82,6 +82,8 @@ export function startIngestServer(d: IngestDeps): void {
       select: { id: true },
     });
     if (dup) return { status: 200, body: 'takror' };
+
+    if (FAILED_RE.test(text)) return { status: 200, body: 'otmagan tolov' };
 
     const n = parseTezNotification(text);
     if (!n) {
