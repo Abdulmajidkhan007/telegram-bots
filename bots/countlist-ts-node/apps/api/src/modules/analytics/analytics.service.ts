@@ -83,20 +83,23 @@ export class AnalyticsService {
 
   private async getDailyData(groupId: string, start: Date, end: Date): Promise<TimeSeriesPoint[]> {
     const days = eachDayOfInterval({ start, end });
-    const data = await this.prisma.expense.groupBy({
-      by: ['date'],
+    // `date` — aniq lahza, kun emas: groupBy(['date']) bir kundagi yozuvlarni alohida qaytarardi va
+    // grafikda faqat oxirgisi qolardi. Kunlarga o'zimiz yig'amiz.
+    const rows = await this.prisma.expense.findMany({
       where: {
         groupId,
         date: { gte: startOfDay(start), lte: endOfDay(end) },
         type: 'EXPENSE', status: 'ACTIVE',
       },
-      _sum: { amount: true },
-      _count: true,
+      select: { date: true, amount: true },
     });
 
-    const dataMap = new Map(
-      data.map((d) => [format(new Date(d.date), 'yyyy-MM-dd'), d]),
-    );
+    const dataMap = new Map<string, { amount: number; count: number }>();
+    for (const row of rows) {
+      const key = format(row.date, 'yyyy-MM-dd');
+      const day = dataMap.get(key) ?? { amount: 0, count: 0 };
+      dataMap.set(key, { amount: day.amount + Number(row.amount), count: day.count + 1 });
+    }
 
     return days.map((day) => {
       const key = format(day, 'yyyy-MM-dd');
@@ -104,8 +107,8 @@ export class AnalyticsService {
       return {
         label: format(day, 'MMM d'),
         date: key,
-        amount: Number(d?._sum.amount || 0),
-        count: d?._count || 0,
+        amount: d?.amount ?? 0,
+        count: d?.count ?? 0,
       };
     });
   }

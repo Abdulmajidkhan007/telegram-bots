@@ -64,11 +64,17 @@ export function LoginPage() {
   // Bot /login bergan havola: /login#token=... . Token # dan keyin keladi —
   // serverga ham, loglarga ham tushmaydi. O'qigach manzil satridan darhol
   // o'chiramiz: tarixda va "ulashish"da qolib ketmasin.
+  // hashchange: login sahifasi ochiq turgan oynaga havola qo'yilsa sahifa qayta yuklanmaydi.
   useEffect(() => {
-    const match = window.location.hash.match(/(?:^#|&)token=([^&]+)/);
-    if (!match) return;
-    window.history.replaceState(null, '', window.location.pathname);
-    void finishLogin(authApi.loginBotLink(decodeURIComponent(match[1])));
+    const loginFromHash = () => {
+      const match = window.location.hash.match(/(?:^#|&)token=([^&]+)/);
+      if (!match) return;
+      window.history.replaceState(null, '', window.location.pathname);
+      void finishLogin(authApi.loginBotLink(decodeURIComponent(match[1])));
+    };
+    loginFromHash();
+    window.addEventListener('hashchange', loginFromHash);
+    return () => window.removeEventListener('hashchange', loginFromHash);
   }, [finishLogin]);
 
   useEffect(() => {

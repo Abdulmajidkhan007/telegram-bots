@@ -409,33 +409,23 @@ Guruhda quyidagicha xabar yuboring:
 
 ### Dashboard ga kirish
 
-Kirish **Telegram Login Widget** orqali: Telegram foydalanuvchini tasdiqlaydi
-va ma'lumotni bot tokeni bilan imzolaydi, API esa imzoni tekshiradi.
-(Avval Telegram ID ni qo'lda yozib kirilardi — ID ochiq ma'lumot bo'lgani uchun
-istalgan odam boshqaning akkauntiga kira olardi.)
+Panel `/app` ostida ishlaydi. Kirishning ikki yo'li bor, ikkalasida ham parol yo'q:
 
-Bir martalik sozlash:
+- **Bot havolasi.** Botga **shaxsiy chatda** `/login` yoziladi (yoki paneldagi «Telegram orqali kirish»
+  tugmasi bosiladi). Bot 10 daqiqa amal qiladigan havola yuboradi: `WEB_URL/login#token=...`. Havola bot
+  tokeni bilan imzolanadi, API uni tekshiradi. Guruhda havola berilmaydi — aks holda guruhdagi har kim
+  so'ragan odam nomidan kira olardi.
+- **Telegram Mini App.** Panel Telegram ichida (bot menyu tugmasi) ochilsa, `initData` imzosi bilan o'zi kiradi.
 
-1. **BotFather** → `/setdomain` → botingizni tanlang → web dashboard domeni
-   (masalan `expense-web.up.railway.app`). Busiz widget «Bot domain invalid» deydi.
-2. **web** servisi: `VITE_TELEGRAM_BOT_USERNAME` = bot username (`@` siz).
-   Bu build vaqtida o'qiladi — o'zgartirgach qayta build qiling.
-3. **api** servisi: `BOT_TOKEN` (bot bilan bir xil token) — imzo shu bilan
-   tekshiriladi. Bo'lmasa kirish 503 qaytaradi.
-4. **api** servisi: `JWT_SECRET` va `JWT_REFRESH_SECRET` — tasodifiy uzun
-   qiymat (`openssl rand -hex 32`). `NODE_ENV=production` da ular bo'lmasa
-   yoki `.env.example` dagi namuna qiymatda bo'lsa API **ishga tushmaydi**:
-   repo public, namuna kalit bilan istalgan odam token yasay olardi.
+Kerakli sozlamalar:
 
-Keyin dashboard'ga kirib, **Telegram orqali kirish** tugmasini bosing.
+1. **bot**: `WEB_URL=https://countlist.nafisoft.uz/app` — `/app` bilan, oxirida `/` siz.
+2. **api**: `BOT_TOKEN` (bot bilan bir xil). Bo'lmasa kirish 503 qaytaradi.
+3. **api**: `JWT_SECRET` va `JWT_REFRESH_SECRET` — tasodifiy uzun qiymat (`openssl rand -hex 32`).
+   `NODE_ENV=production` da ular bo'lmasa yoki namuna qiymatda bo'lsa API **ishga tushmaydi**.
 
-**Muqobil — bot havolasi (`/login`).** Telegram ba'zan botga widget'ni bermaydi
-(BotFather: «Web login is currently unavailable»). Shunda botga **shaxsiy
-chatda** `/login` yozing: bot 10 daqiqa amal qiladigan shaxsiy havola yuboradi.
-Havola bot tokeni bilan imzolanadi, API uni tekshiradi; BotFather domeniga
-bog'liq emas. Buning uchun **bot** servisida `WEB_URL`, **api** servisida
-`BOT_TOKEN` bo'lishi kifoya. Guruhda `/login` havola bermaydi — aks holda
-guruhdagi har kim so'ragan odam nomidan kira olardi.
+Ixtiyoriy: Telegram Login Widget. BotFather `/setdomain` qilingan bo'lsa, web build'da
+`VITE_TELEGRAM_LOGIN_WIDGET=1` qo'ying.
 
 ---
 
@@ -639,6 +629,27 @@ To'liq schema: `packages/database/prisma/schema.prisma`
 ---
 
 ## 🚢 Deployment
+
+### Uy serveri (countlist.nafisoft.uz)
+
+```bash
+yarn install --frozen-lockfile && yarn db:generate
+yarn workspace @expense-tracker/shared build
+yarn workspace @expense-tracker/bot build
+yarn workspace @expense-tracker/api build
+yarn workspace @expense-tracker/web build        # → apps/web/dist
+yarn workspace @expense-tracker/landing build    # → apps/landing/dist
+
+PORT=4340 HOST=127.0.0.1 NODE_ENV=production yarn workspace @expense-tracker/api start
+STATIC_PORT=4341 node deploy/static-server.mjs   # / → landing, /app → panel
+```
+
+| Yo'l | Xizmat | Port |
+|---|---|---|
+| `/ingest` | bot | 4320 |
+| `/api` | API (`GET /api/health` → 200, baza o'chiq bo'lsa 503) | 4340 |
+| `/app`, `/` | `deploy/static-server.mjs` | 4341 |
+
 
 ### Production build
 

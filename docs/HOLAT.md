@@ -12,7 +12,7 @@
 - `npm run start` — `autoStart: true` bo'lgan 9 tasini birdan ishga tushiradi;
   qolgan 6 tasi qo'shimcha xizmat (baza, userbot sessiyasi, Docker) talab qiladi.
 - CI (`.github/workflows/ci.yml`): har push'da testlar + kalit skaneri.
-- CI (`.github/workflows/countlist.yml`, 2026-11-01): countlist `yarn install` + `prisma generate` + shared 59 / bot 74 / api 23 test (tsc bilan). `apps/web` kirmagan — `tsc` da 4 eski xato.
+- CI (`.github/workflows/countlist.yml`, 2026-11-01): countlist `yarn install` + `prisma generate` + shared 59 / bot 74 / api 23 test (tsc bilan). 2026-12-28: `apps/web` (build) va `apps/landing` ham kirdi.
 - Repo **public** — kalitlar faqat env'da (`CLAUDE.md` → Xavfsizlik).
 
 ## Botlar
@@ -30,7 +30,7 @@
 | `kino-bot` | Python | ✅ | Railway'da Volume shart (`DATA_DIR=/data`). `railway.toml` bor |
 | `killspam-bot` | Python | — | Ochiq: @KillSpam_007_Bot. Baza kerak |
 | `xulosa-ai-bot` | Python | — | Userbot (`STRING_SESSION`) — shaxsiy |
-| `countlist-ts-node` | TS | — | Ochiq: @COUNTLIST_BOT. PostgreSQL/Redis; 2026-10-13: Mini App «Tarix», hisoblar, daromad, tezkor kiritish. 2026-10-22: bir xabardan ko'p tranzaksiya, hisoblar orasida transfer, Plus/Pro/Max + Stars/karta to'lovi — kodda bor, `BILLING_ENABLED` o'chiq, Telegram'da sinalmagan (`docs/COUNTLIST-TAHLIL.md`) |
+| `countlist-ts-node` | TS | — | Ochiq: @COUNTLIST_BOT. PostgreSQL/Redis; 2026-10-13: Mini App «Tarix», hisoblar, daromad, tezkor kiritish. 2026-10-22: bir xabardan ko'p tranzaksiya, hisoblar orasida transfer, Plus/Pro/Max + Stars/karta to'lovi — kodda bor, `BILLING_ENABLED` o'chiq, Telegram'da sinalmagan (`docs/COUNTLIST-TAHLIL.md`). 2026-12-28: landing (uz/ru/en), panel `/app`, API `/api` — kod tayyor, deploy qilinmagan |
 | `atoyo-ai-bot` | Python | — | Userbot — ichki guruh |
 | `atoyo-rag-bot` | Python | — | Ochiq: @Atoyo_service_bot. Docker + n8n |
 | `hr-bot` | Python | ✅ | MVP (1–3 fazalar) + to'lov (4), Business (5), deploy fayllari (6) — 2026-10-12. `railway.toml` bor |

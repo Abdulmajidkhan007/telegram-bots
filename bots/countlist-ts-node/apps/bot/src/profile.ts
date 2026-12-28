@@ -38,7 +38,7 @@ export const USER_COMMANDS: Command[] = [
   { command: 'stats', description: '📊 Umumiy statistika' },
   { command: 'hisoblar', description: '💳 Hisoblar: qoldiq, tartib, yopish' },
   { command: 'categories', description: '🏷 Kategoriyalar' },
-  { command: 'export', description: '📤 Excel / CSV / PDF' },
+  { command: 'export', description: '📤 Excel / CSV' },
   { command: 'reminder', description: '🔔 Kunlik eslatma (soatni tanlang)' },
   { command: 'login', description: "🔐 Dashboard'ga kirish havolasi" },
   { command: 'cancel', description: '❌ Kutilayotgan amalni bekor qilish' },
