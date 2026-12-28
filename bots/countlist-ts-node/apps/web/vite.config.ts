@@ -3,6 +3,8 @@ import react from '@vitejs/plugin-react';
 import { resolve } from 'path';
 
 export default defineConfig({
+  // countlist.nafisoft.uz/ — landing, panel shu yo'l ostida.
+  base: '/app/',
   plugins: [react()],
   resolve: {
     alias: {
@@ -14,7 +16,7 @@ export default defineConfig({
     port: 3000,
     proxy: {
       '/api': {
-        target: 'http://localhost:3001',
+        target: 'http://localhost:4340',
         changeOrigin: true,
       },
     },

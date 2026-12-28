@@ -37,3 +37,7 @@ jobs:
         run: yarn workspace @expense-tracker/bot test
       - name: api (typecheck + test)
         run: yarn workspace @expense-tracker/api test
+      - name: web (typecheck + build)
+        run: yarn workspace @expense-tracker/web build
+      - name: landing (typecheck + build + test)
+        run: yarn workspace @expense-tracker/landing test

@@ -227,12 +227,12 @@ DATABASE_URL=postgresql://expense_user:strong_password@localhost:5432/expense_tr
 REDIS_URL=redis://localhost:6379
 
 # API
-API_PORT=3001
+API_PORT=4340
 JWT_SECRET=use-openssl-rand-base64-32-to-generate
 JWT_REFRESH_SECRET=use-openssl-rand-base64-32-different
 
 # Web
-VITE_API_URL=http://localhost:3001
+VITE_API_URL=/api
 
 NODE_ENV=development
 ```
@@ -326,8 +326,8 @@ yarn workspace @expense-tracker/web dev
 
 ### 9. Tekshirish
 
-- **API:** <http://localhost:3001/api/v1>
-- **Swagger:** <http://localhost:3001/api/docs>
+- **API:** <http://localhost:4340/api>
+- **Swagger:** <http://localhost:4340/api/docs>
 - **Dashboard:** <http://localhost:3000>
 - **Bot:** Telegramda botingiz orqali
 
@@ -409,33 +409,23 @@ Guruhda quyidagicha xabar yuboring:
 
 ### Dashboard ga kirish
 
-Kirish **Telegram Login Widget** orqali: Telegram foydalanuvchini tasdiqlaydi
-va ma'lumotni bot tokeni bilan imzolaydi, API esa imzoni tekshiradi.
-(Avval Telegram ID ni qo'lda yozib kirilardi — ID ochiq ma'lumot bo'lgani uchun
-istalgan odam boshqaning akkauntiga kira olardi.)
+Panel `/app` ostida ishlaydi. Kirishning ikki yo'li bor, ikkalasida ham parol yo'q:
 
-Bir martalik sozlash:
+- **Bot havolasi.** Botga **shaxsiy chatda** `/login` yoziladi (yoki paneldagi «Telegram orqali kirish»
+  tugmasi bosiladi). Bot 10 daqiqa amal qiladigan havola yuboradi: `WEB_URL/login#token=...`. Havola bot
+  tokeni bilan imzolanadi, API uni tekshiradi. Guruhda havola berilmaydi — aks holda guruhdagi har kim
+  so'ragan odam nomidan kira olardi.
+- **Telegram Mini App.** Panel Telegram ichida (bot menyu tugmasi) ochilsa, `initData` imzosi bilan o'zi kiradi.
 
-1. **BotFather** → `/setdomain` → botingizni tanlang → web dashboard domeni
-   (masalan `expense-web.up.railway.app`). Busiz widget «Bot domain invalid» deydi.
-2. **web** servisi: `VITE_TELEGRAM_BOT_USERNAME` = bot username (`@` siz).
-   Bu build vaqtida o'qiladi — o'zgartirgach qayta build qiling.
-3. **api** servisi: `BOT_TOKEN` (bot bilan bir xil token) — imzo shu bilan
-   tekshiriladi. Bo'lmasa kirish 503 qaytaradi.
-4. **api** servisi: `JWT_SECRET` va `JWT_REFRESH_SECRET` — tasodifiy uzun
-   qiymat (`openssl rand -hex 32`). `NODE_ENV=production` da ular bo'lmasa
-   yoki `.env.example` dagi namuna qiymatda bo'lsa API **ishga tushmaydi**:
-   repo public, namuna kalit bilan istalgan odam token yasay olardi.
+Kerakli sozlamalar:
 
-Keyin dashboard'ga kirib, **Telegram orqali kirish** tugmasini bosing.
+1. **bot**: `WEB_URL=https://countlist.nafisoft.uz/app` — `/app` bilan, oxirida `/` siz.
+2. **api**: `BOT_TOKEN` (bot bilan bir xil). Bo'lmasa kirish 503 qaytaradi.
+3. **api**: `JWT_SECRET` va `JWT_REFRESH_SECRET` — tasodifiy uzun qiymat (`openssl rand -hex 32`).
+   `NODE_ENV=production` da ular bo'lmasa yoki namuna qiymatda bo'lsa API **ishga tushmaydi**.
 
-**Muqobil — bot havolasi (`/login`).** Telegram ba'zan botga widget'ni bermaydi
-(BotFather: «Web login is currently unavailable»). Shunda botga **shaxsiy
-chatda** `/login` yozing: bot 10 daqiqa amal qiladigan shaxsiy havola yuboradi.
-Havola bot tokeni bilan imzolanadi, API uni tekshiradi; BotFather domeniga
-bog'liq emas. Buning uchun **bot** servisida `WEB_URL`, **api** servisida
-`BOT_TOKEN` bo'lishi kifoya. Guruhda `/login` havola bermaydi — aks holda
-guruhdagi har kim so'ragan odam nomidan kira olardi.
+Ixtiyoriy: Telegram Login Widget. BotFather `/setdomain` qilingan bo'lsa, web build'da
+`VITE_TELEGRAM_LOGIN_WIDGET=1` qo'ying.
 
 ---
 
@@ -447,74 +437,74 @@ o'zi yaratadi, migratsiya kerak emas).
 
 ## 🔌 API Endpoints
 
-To'liq hujjatlar: <http://localhost:3001/api/docs>
+To'liq hujjatlar: <http://localhost:4340/api/docs>
 
 ### Auth
 
 ```
-POST   /api/v1/auth/telegram      # Telegram Login Widget orqali login
-POST   /api/v1/auth/bot-link      # Bot /login havolasi orqali login
-POST   /api/v1/auth/refresh       # Token yangilash
-POST   /api/v1/auth/logout        # Chiqish
-GET    /api/v1/auth/me            # Joriy foydalanuvchi
+POST   /api/auth/telegram      # Telegram Login Widget orqali login
+POST   /api/auth/bot-link      # Bot /login havolasi orqali login
+POST   /api/auth/refresh       # Token yangilash
+POST   /api/auth/logout        # Chiqish
+GET    /api/auth/me            # Joriy foydalanuvchi
 ```
 
 ### Expenses
 
 ```
-GET    /api/v1/expenses                    # List + filter (?type=EXPENSE|INCOME|ALL, default EXPENSE; ?search=)
-POST   /api/v1/expenses                    # Qo'shish
-GET    /api/v1/expenses/:id                # Bittasini olish
-PATCH  /api/v1/expenses/:id                # Yangilash (faqat muallif): amount, description, type,
+GET    /api/expenses                    # List + filter (?type=EXPENSE|INCOME|ALL, default EXPENSE; ?search=)
+POST   /api/expenses                    # Qo'shish
+GET    /api/expenses/:id                # Bittasini olish
+PATCH  /api/expenses/:id                # Yangilash (faqat muallif): amount, description, type,
                                            #   categoryId, accountId (null — olib tashlash), date "YYYY-MM-DD"
-DELETE /api/v1/expenses/:id                # O'chirish
-GET    /api/v1/expenses/stats/:groupId     # Statistika
+DELETE /api/expenses/:id                # O'chirish
+GET    /api/expenses/stats/:groupId     # Statistika
 ```
 
 ### Accounts
 
 ```
-GET    /api/v1/accounts?groupId=           # Hisoblar + balans (boshqaruv botda: /hisoblar)
+GET    /api/accounts?groupId=           # Hisoblar + balans (boshqaruv botda: /hisoblar)
 ```
 
 ### Analytics
 
 ```
-GET    /api/v1/analytics/dashboard/:groupId   # Dashboard stats
-GET    /api/v1/analytics/full/:groupId        # To'liq analytics
-GET    /api/v1/analytics/trends/:groupId      # Trendlar (kunlik/haftalik/oylik)
+GET    /api/analytics/dashboard/:groupId   # Dashboard stats
+GET    /api/analytics/full/:groupId        # To'liq analytics
+GET    /api/analytics/trends/:groupId      # Trendlar (kunlik/haftalik/oylik)
 ```
 
 ### Categories
 
 ```
-GET    /api/v1/categories                # Ro'yxat
-POST   /api/v1/categories                # Yaratish
-PATCH  /api/v1/categories/:id            # Yangilash
-DELETE /api/v1/categories/:id            # O'chirish
+GET    /api/categories                # Ro'yxat
+POST   /api/categories                # Yaratish
+PATCH  /api/categories/:id            # Yangilash
+DELETE /api/categories/:id            # O'chirish
 ```
 
 ### Groups
 
 ```
-GET    /api/v1/groups                    # Mening guruhlarim
-GET    /api/v1/groups/:id                # Bittasini olish
-GET    /api/v1/groups/:id/summary        # Statistika
-PATCH  /api/v1/groups/:id/settings       # Sozlamalar (admin)
+GET    /api/groups                    # Mening guruhlarim
+GET    /api/groups/:id                # Bittasini olish
+GET    /api/groups/:id/summary        # Statistika
+PATCH  /api/groups/:id/settings       # Sozlamalar (admin)
 ```
 
 ### Limits
 
 ```
-POST   /api/v1/limits                    # Limit o'rnatish
-GET    /api/v1/limits?groupId=&month=    # Ro'yxat (foydalanish bilan)
-DELETE /api/v1/limits/:id                # O'chirish
+POST   /api/limits                    # Limit o'rnatish
+GET    /api/limits?groupId=&month=    # Ro'yxat (foydalanish bilan)
+DELETE /api/limits/:id                # O'chirish
 ```
 
 ### Exports
 
 ```
-POST   /api/v1/exports/generate          # PDF/CSV/Excel yaratish
+POST   /api/exports/generate          # PDF/CSV/Excel yaratish
 ```
 
 ---
@@ -640,6 +630,27 @@ To'liq schema: `packages/database/prisma/schema.prisma`
 
 ## 🚢 Deployment
 
+### Uy serveri (countlist.nafisoft.uz)
+
+```bash
+yarn install --frozen-lockfile && yarn db:generate
+yarn workspace @expense-tracker/shared build
+yarn workspace @expense-tracker/bot build
+yarn workspace @expense-tracker/api build
+yarn workspace @expense-tracker/web build        # → apps/web/dist
+yarn workspace @expense-tracker/landing build    # → apps/landing/dist
+
+PORT=4340 HOST=127.0.0.1 NODE_ENV=production yarn workspace @expense-tracker/api start
+STATIC_PORT=4341 node deploy/static-server.mjs   # / → landing, /app → panel
+```
+
+| Yo'l | Xizmat | Port |
+|---|---|---|
+| `/ingest` | bot | 4320 |
+| `/api` | API (`GET /api/health` → 200, baza o'chiq bo'lsa 503) | 4340 |
+| `/app`, `/` | `deploy/static-server.mjs` | 4341 |
+
+
 ### Production build
 
 ```bash
@@ -682,7 +693,7 @@ server {
     server_name api.yourdomain.com;
 
     location / {
-        proxy_pass http://localhost:3001;
+        proxy_pass http://localhost:4340;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
@@ -766,7 +777,7 @@ MIT License
 |--------|--------|
 | Bot xabarlarni ko'rmayapti | Privacy mode'ni o'chiring (@BotFather) |
 | `prisma generate` xatolik | `cd packages/database && npx prisma generate` |
-| Port 3001 band | `.env` da `API_PORT` ni o'zgartiring |
+| Port 4340 band | `.env` da `API_PORT` ni o'zgartiring |
 | CORS xatolik | API ning `main.ts` da `origin` ni qo'shing |
 | Redis ulanmayapti | `redis-cli ping` bilan tekshiring |
 

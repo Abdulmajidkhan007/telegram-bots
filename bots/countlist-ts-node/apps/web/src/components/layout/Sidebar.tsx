@@ -54,7 +54,7 @@ export function Sidebar() {
             <div className="w-8 h-8 bg-brand-500 rounded-xl flex items-center justify-center flex-shrink-0">
               <Wallet size={16} className="text-white" />
             </div>
-            <span className={cn('font-bold text-slate-900 dark:text-slate-100 truncate', hideOnDesktop)}>ExpenseTracker</span>
+            <span className={cn('font-bold text-slate-900 dark:text-slate-100 truncate', hideOnDesktop)}>Countlist</span>
           </div>
           <button
             onClick={() => dispatch(closeSidebar())}

@@ -25,7 +25,9 @@ function secret(key: string, devFallback: string): string {
 }
 
 export const configuration = () => ({
-  port: parseInt(process.env.PORT || process.env.API_PORT || '3001'),
+  port: parseInt(process.env.PORT || process.env.API_PORT || '4340'),
+  // Uy serverida 127.0.0.1 qo'ying: tashqaridan faqat tunnel orqali kirilsin. Docker'da 0.0.0.0 kerak.
+  host: process.env.HOST || '0.0.0.0',
   nodeEnv: process.env.NODE_ENV || 'development',
   database: {
     url: process.env.DATABASE_URL,

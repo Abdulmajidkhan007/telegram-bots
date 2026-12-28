@@ -57,5 +57,5 @@ COPY --from=builder /app/apps/api/dist ./apps/api/dist
 COPY packages/database/prisma ./packages/database/prisma
 
 ENV NODE_ENV=production
-EXPOSE 3001
+EXPOSE 4340
 CMD ["sh", "-c", "node node_modules/prisma/build/index.js db push --schema=packages/database/prisma/schema.prisma --skip-generate && node apps/api/dist/main.js"]

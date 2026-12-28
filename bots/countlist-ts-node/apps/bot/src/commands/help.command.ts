@@ -10,6 +10,7 @@ export function registerHelpCommand(bot: Telegraf<BotContext>): void {
       `  +2 mln oylik        (daromad)\n` +
       `  50k ovqat\n` +
       `  kecha 30k non  ·  12.10 50k dori  (eski sana)\n` +
+      `  16 dekabr 24 ming avtobusga  ·  6 marta 4 mingdan avtobusga\n` +
       `  Keyin tugmalar: 💳 hisob, 📅 sana, 🏷 kategoriya, ↩️ bekor qilish\n` +
       `  🎙 Ovozli xabar ham bo'ladi (kalit sozlangan bo'lsa)\n\n` +
       `💳 Hisoblar (karta, naqd):\n` +

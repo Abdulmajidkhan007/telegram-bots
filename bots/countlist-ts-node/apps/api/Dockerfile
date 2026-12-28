@@ -61,6 +61,6 @@ COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=builder /app/apps/api/dist ./apps/api/dist
 
 ENV NODE_ENV=production
-EXPOSE 3001
+EXPOSE 4340
 
 CMD ["node", "apps/api/dist/main.js"]

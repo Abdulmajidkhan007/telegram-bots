@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Wallet, Send, AlertTriangle } from 'lucide-react';
+import { Wallet, Send } from 'lucide-react';
 import { useAppDispatch } from '@/hooks/useAppSelector';
 import { setAuth } from '@/store/slices/auth.slice';
 import { authApi } from '@/services/api';
 import { isMiniApp } from '@/utils/telegram';
 import toast from 'react-hot-toast';
 
-const BOT_USERNAME = import.meta.env.VITE_TELEGRAM_BOT_USERNAME;
+const BOT_USERNAME = import.meta.env.VITE_TELEGRAM_BOT_USERNAME || 'HISOBOTCHIM_BOT';
+// Login Widget faqat BotFather'da /setdomain qilingan domenda ishlaydi — ataylab yoqilmasa ko'rsatmaymiz.
+const WIDGET_ENABLED = import.meta.env.VITE_TELEGRAM_LOGIN_WIDGET === '1';
 
 declare global {
   interface Window {
@@ -62,17 +64,22 @@ export function LoginPage() {
   // Bot /login bergan havola: /login#token=... . Token # dan keyin keladi —
   // serverga ham, loglarga ham tushmaydi. O'qigach manzil satridan darhol
   // o'chiramiz: tarixda va "ulashish"da qolib ketmasin.
+  // hashchange: login sahifasi ochiq turgan oynaga havola qo'yilsa sahifa qayta yuklanmaydi.
   useEffect(() => {
-    const match = window.location.hash.match(/(?:^#|&)token=([^&]+)/);
-    if (!match) return;
-    window.history.replaceState(null, '', window.location.pathname);
-    void finishLogin(authApi.loginBotLink(decodeURIComponent(match[1])));
+    const loginFromHash = () => {
+      const match = window.location.hash.match(/(?:^#|&)token=([^&]+)/);
+      if (!match) return;
+      window.history.replaceState(null, '', window.location.pathname);
+      void finishLogin(authApi.loginBotLink(decodeURIComponent(match[1])));
+    };
+    loginFromHash();
+    window.addEventListener('hashchange', loginFromHash);
+    return () => window.removeEventListener('hashchange', loginFromHash);
   }, [finishLogin]);
 
   useEffect(() => {
-    if (inMiniApp || !BOT_USERNAME || !widgetRef.current) return;
+    if (inMiniApp || !WIDGET_ENABLED || !widgetRef.current) return;
 
-    // Widget faqat BotFather'da /setdomain qilingan domenda ishlaydi.
     // Kirish ma'lumotini Telegram imzolaydi — ID ni qo'lda yozib kirish
     // (avvalgi forma) istalgan odamga boshqaning akkauntini ochib berardi.
     window.onTelegramAuth = (user) => { void finishLogin(authApi.loginTelegram(user)); };
@@ -121,50 +128,27 @@ export function LoginPage() {
             >
               <Wallet size={28} className="text-white" />
             </motion.div>
-            <h1 className="text-2xl font-bold text-white">Expense Tracker</h1>
+            <h1 className="text-2xl font-bold text-white">Countlist</h1>
             <p className="text-slate-400 text-sm mt-1">Xarajatlaringizni boshqaring</p>
           </div>
 
-          {/* Kirish */}
-          <div className="bg-brand-500/10 border border-brand-500/20 rounded-xl p-4 mb-6">
-            <div className="flex items-start gap-2">
-              <Send size={15} className="text-brand-400 mt-0.5 flex-shrink-0" />
-              <div>
-                <p className="text-brand-300 text-xs font-medium mb-0.5">Telegram orqali kirish</p>
-                <p className="text-brand-400/80 text-xs">
-                  Tugmani bosing va Telegram'da tasdiqlang.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {BOT_USERNAME ? (
-            <div className="flex flex-col items-center gap-3 min-h-[48px]">
-              <div ref={widgetRef} />
-              {loading && <p className="text-slate-400 text-sm">Kirilmoqda...</p>}
-            </div>
+          {loading ? (
+            <p role="status" className="text-center text-slate-300 text-sm py-4">Kirilmoqda...</p>
           ) : (
-            <div className="flex items-start gap-2 bg-red-500/10 border border-red-500/20 rounded-xl p-4">
-              <AlertTriangle size={15} className="text-red-400 mt-0.5 flex-shrink-0" />
-              <p className="text-red-300 text-xs">
-                Kirish sozlanmagan: web servisiga <code>VITE_TELEGRAM_BOT_USERNAME</code> (bot username,
-                @ belgisisiz) qo'shib qayta build qiling.
+            <>
+              <a
+                href={`https://t.me/${BOT_USERNAME}?start=login`}
+                className="btn-primary w-full py-3 text-base"
+              >
+                <Send size={18} /> Telegram orqali kirish
+              </a>
+              <p className="text-center text-slate-400 text-sm mt-4">
+                Bot shaxsiy chatda kirish havolasini yuboradi (10 daqiqa amal qiladi). Kelmasa, unga{' '}
+                <code className="text-slate-200">/login</code> yozing.
               </p>
-            </div>
+            </>
           )}
-
-          <p className="text-center text-slate-400 text-xs mt-6">
-            Tugma ishlamasa: botga shaxsiy chatda <code>/login</code> yozing — u kirish havolasini yuboradi.
-            {BOT_USERNAME && (
-              <>
-                {' '}
-                <a className="text-brand-300 underline" href={`https://t.me/${BOT_USERNAME}?start=login`}>
-                  Botni ochish
-                </a>
-              </>
-            )}
-          </p>
-          {loading && !BOT_USERNAME && <p className="text-center text-slate-400 text-sm mt-3">Kirilmoqda...</p>}
+          {WIDGET_ENABLED && <div ref={widgetRef} className="flex justify-center mt-6 min-h-[48px]" />}
         </div>
       </motion.div>
     </div>

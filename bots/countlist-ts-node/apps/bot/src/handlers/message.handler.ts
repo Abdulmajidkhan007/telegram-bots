@@ -1,4 +1,4 @@
-import { Telegraf } from 'telegraf';
+import { Markup, Telegraf } from 'telegraf';
 import { PrismaClient } from '@prisma/client';
 import { BotContext } from '../types/context';
 import { ExpenseService } from '../services/expense.service';
@@ -11,6 +11,7 @@ import { AccountService } from '../services/account.service';
 import { handleAccountText } from '../commands/accounts.command';
 import { EntryUi } from './entry.handler';
 import { groupTimeZone } from '../utils/group-time';
+import { unparsedReply } from '../utils/entry-help';
 import { BillingService } from '../services/billing.service';
 import { limitReachedText, shouldSendLimitNotice } from '../services/billing.logic';
 
@@ -30,6 +31,24 @@ function parseCategoryInput(text: string): { icon: string; name: string } {
     return { icon: maybeEmoji, name: parts.slice(1).join(' ') };
   }
   return { icon: '📦', name: text.trim() };
+}
+
+/** Yozuvga aylanmagan matnga misolli yordam (qachon javob berilishi — utils/entry-help.ts). */
+async function replyUnparsed(ctx: BotContext, text: string): Promise<void> {
+  const msg = ctx.message;
+  if (!msg) return;
+  const isPrivate = ctx.chat?.type === 'private';
+  const username = ctx.botInfo.username;
+  const reply = 'reply_to_message' in msg ? msg.reply_to_message : undefined;
+  const addressed = reply?.from?.id === ctx.botInfo.id || text.toLowerCase().includes(`@${username.toLowerCase()}`);
+  const answer = unparsedReply(text, { isPrivate, addressed });
+  if (!answer) return;
+  await ctx.reply(answer, {
+    reply_parameters: { message_id: msg.message_id },
+    ...(isPrivate
+      ? Markup.inlineKeyboard([[Markup.button.url("➕ Guruhga qo'shish", `https://t.me/${username}?startgroup=true`)]])
+      : {}),
+  });
 }
 
 export function registerMessageHandlers(
@@ -91,6 +110,10 @@ export function registerMessageHandlers(
     }
 
     // Normal expense parsing (group only)
+    if (ctx.chat.type === 'private') {
+      await replyUnparsed(ctx, text).catch((err) => logger.error('Yordam javobi yuborilmadi:', err));
+      return;
+    }
     if (!ctx.dbGroup || !ctx.dbUser) return;
     if (text.length < 3) return;
 
@@ -118,7 +141,10 @@ export function registerMessageHandlers(
         timeZone: groupTimeZone(ctx.dbGroup.timezone),
         telegramMsgId: BigInt(ctx.message.message_id),
       });
-      if (!result) return;
+      if (!result) {
+        await replyUnparsed(ctx, text);
+        return;
+      }
       if ('error' in result) {
         await ctx.reply(dateErrorText(result.error), { reply_parameters: { message_id: ctx.message.message_id } });
         return;

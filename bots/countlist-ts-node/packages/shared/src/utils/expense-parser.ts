@@ -119,7 +119,8 @@ const CATEGORY_KEYWORDS: Record<string, string> = {
 // Uzunrog'i oldin: "минг" "мин" dan, "тысяч" "тыс" dan oldin turmasa, regex
 // qisqasini olib qolardi va "10 тысяч такси" 10 so'm deb yozilardi.
 // Oxiridagi (?![\\p{L}]) — "k" "kitob" ning boshini ko'paytiruvchi deb olmasin.
-const MULT = '(?:mlrd|миллиард|million|milion|mln|млн|тысячи|тысяча|тысяч|тыс|минг|мин|ming|k)(?![\\p{L}])';
+const MULT_WORDS = 'mlrd|миллиард|million|milion|mln|млн|тысячи|тысяча|тысяч|тыс|минг|мин|ming|k';
+const MULT = `(?:${MULT_WORDS})(?![\\p{L}])`;
 // Apostrof turlari: ' ` ‘ ’ ʻ — telefon klaviaturalari har xil belgi qo'yadi.
 const CUR = "so['`‘’ʻ]?m|uzs|usd|dollar|доллар|\\$|eur|euro|евро|€|rub|rubl|рубль|₽|сум";
 const NUM = '\\d[\\d\\s,.]*';
@@ -195,8 +196,66 @@ export function parseExpenseText(text: string): ExpenseParseResult | null {
   return expense;
 }
 
+// "6 marta 4 mingdan avtobusga", "6ta 4mingdan", "3 раза по 5 тыс кофе". "dan"/"по" shart:
+// "2 ta non 15000" da 15 000 — jami summa bo'lishi mumkin, ko'paytirib yubormaymiz.
+const COUNT_WORD = '(?:marta|ta|dona|марта|та|дона|раза?|шт(?:ук[иа]?)?)(?![\\p{L}])';
+const UNIT_PRICE = `(${NUM})\\s*(${MULT_WORDS})?\\s*(${CUR})?`;
+const COUNTED_RE = new RegExp(
+  `^(.*?)(?<![\\p{L}\\d.,])(\\d{1,3})\\s*${COUNT_WORD}\\s*` +
+    `(?:${UNIT_PRICE}\\s*(?:dan|дан)|по\\s+${UNIT_PRICE})(?![\\p{L}])(.*)$`,
+  'iu',
+);
+
+/** 4000 → "4 000", 1.5 → "1.5" */
+function groupDigits(n: number): string {
+  const [int, frac] = String(n).split('.');
+  return int.replace(/\B(?=(\d{3})+$)/g, ' ') + (frac ? `.${frac}` : '');
+}
+
+/** Soni × dona narxi. Izohga hisob qo'shiladi: "avtobusga (6×4 000)". */
+function parseCounted(t: string): ExpenseParseResult | null {
+  const m = COUNTED_RE.exec(t);
+  if (!m) return null;
+  const count = Number(m[2]);
+  const [rawPrice, multKey, curKey] = m[3] ? m.slice(3, 6) : m.slice(6, 9);
+  const price = parseNumber(rawPrice) * (multKey ? MULTIPLIERS[multKey] ?? 1 : 1);
+  const amount = Math.round(count * price * 100) / 100;
+  if (!(amount > 0)) return null;
+  // Valyutasiz mayda son ("3 ta 5 dan") — boshqa yozuvlardagi kabi xarajat emas.
+  if (!multKey && !curKey && amount < MIN_BARE_TRAILING_AMOUNT) return null;
+
+  const note = `${count}×${groupDigits(price)}`;
+  const what = `${m[1]} ${m[9]}`.replace(/\s+/g, ' ').trim();
+  return {
+    amount,
+    currency: (curKey && CURRENCY_MAP[curKey]) || 'UZS',
+    description: what ? `${what} (${note})` : note,
+    categoryHint: detectCategory(what),
+  };
+}
+
+// Imlo xatosi ("minggga") ham o'tsin, lekin "3 kishi" dagi "k" va "5 минут" dagi "мин" emas.
+const ATTEMPT_RE = new RegExp(
+  `\\d\\s*(?:${MULT_WORDS.split('|').filter((w) => w !== 'k' && w !== 'мин').join('|')}|${CUR}|(?:k|мин)(?![\\p{L}]))`,
+  'iu',
+);
+
+/**
+ * Tahlil qilinmagan matn summa yozishga urinishga o'xshaydimi. Guruhdagi oddiy gapga ("soat 5 da
+ * kelaman") javob berilmasin, "taksi 15 minggga" kabi xato yozuv esa javobsiz qolmasin.
+ */
+export function looksLikeEntryAttempt(text: string): boolean {
+  if (ATTEMPT_RE.test(text)) return true;
+  // Telefon, karta raqami va havola summa emas.
+  if (/https?:|\+?\d[\d\s()-]{8,}\d/iu.test(text)) return false;
+  return (text.match(/\d[\d\s]*/g) ?? []).some((n) => Number(n.replace(/\s/g, '')) >= MIN_BARE_TRAILING_AMOUNT);
+}
+
 function parseAmountAndDescription(text: string): ExpenseParseResult | null {
   const t = text.toLowerCase().trim();
+
+  const counted = parseCounted(t);
+  if (counted) return counted;
 
   // 1) Summa boshida: "500000 so'm ovqatga", "2 mln remontga", "50k non"
   const lead = t.match(new RegExp(`^(${NUM})\\s*(${MULT})?\\s*(${CUR})?\\s+(.+)$`, 'iu'));

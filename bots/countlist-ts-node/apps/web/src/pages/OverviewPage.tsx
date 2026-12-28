@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { DollarSign, TrendingUp, Receipt, Calendar, BarChart3 } from 'lucide-react';
 import { StatCard } from '@/components/ui/StatCard';
@@ -155,9 +156,9 @@ export function OverviewPage() {
           <Card>
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">So'nggi xarajatlar</h2>
-              <a href="/expenses" className="text-xs text-brand-500 hover:text-brand-600 font-medium">
+              <Link to="/expenses" className="text-xs text-brand-500 hover:text-brand-600 font-medium">
                 Barchasi →
-              </a>
+              </Link>
             </div>
             <div className="space-y-3">
               {(Array.isArray(recentExpenses) ? recentExpenses : recentExpenses?.data || []).slice(0, 5).map((exp: any) => (

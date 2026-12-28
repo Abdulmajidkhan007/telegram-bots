@@ -37,7 +37,8 @@ RUN cd apps/api && npx tsc
 RUN cd apps/bot && npx tsc
 
 # Build Web
-ARG VITE_API_URL=https://your-api.railway.app
+# Prefiksi bilan: https://<api-host>/api yoki bitta domenda /api
+ARG VITE_API_URL=/api
 ENV VITE_API_URL=$VITE_API_URL
 # Telegram Login Widget uchun bot username (@ siz). Railway servis
 # o'zgaruvchisini build argument sifatida uzatadi.
@@ -73,7 +74,7 @@ COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=builder /app/apps/api/dist ./apps/api/dist
 
 ENV NODE_ENV=production
-EXPOSE 3001
+EXPOSE 4340
 CMD ["node", "apps/api/dist/main.js"]
 
 # ── Bot runner ────────────────────────────────────────────
@@ -108,7 +109,7 @@ CMD ["node", "apps/bot/dist/index.js"]
 
 # ── Web runner (nginx) ────────────────────────────────────
 FROM nginx:alpine AS web
-COPY --from=builder /app/apps/web/dist /usr/share/nginx/html
+COPY --from=builder /app/apps/web/dist /usr/share/nginx/html/app
 COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf.template
 EXPOSE 80
 CMD ["/bin/sh", "-c", "envsubst '$PORT' < /etc/nginx/conf.d/default.conf.template > /etc/nginx/conf.d/default.conf && nginx -g 'daemon off;'"]

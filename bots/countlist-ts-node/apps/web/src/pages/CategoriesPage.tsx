@@ -124,7 +124,7 @@ export function CategoriesPage() {
             animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: i * 0.03 }}
           >
-            {editState?.id === cat.id ? (
+            {editState && editState.id === cat.id ? (
               <Card className="ring-2 ring-brand-400">
                 <div className="flex gap-2 mb-3">
                   <div className="w-14 flex-shrink-0">

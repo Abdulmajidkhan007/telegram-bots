@@ -5,7 +5,7 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import * as bcrypt from 'bcryptjs';
+import { randomUUID } from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { configuration } from '../../config/configuration';
 import { User } from '@prisma/client';
@@ -90,6 +90,8 @@ export class AuthService {
       this.jwtService.signAsync(payload, {
         secret: config.jwt.refreshSecret,
         expiresIn: config.jwt.refreshExpiresIn,
+        // Bir soniyada ikki marta kirilsa token bir xil chiqib, UNIQUE xatosi (409) berardi.
+        jwtid: randomUUID(),
       }),
     ]);
 
