@@ -1,0 +1,41 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --page: 255 255 255;
+    --panel: 255 255 255;
+    --ink: 23 20 58;
+    --muted: 88 86 118;
+    --line: 220 219 234;
+    --field: 238 237 250;
+    --brand: 67 56 202;
+  }
+  .dark {
+    color-scheme: dark;
+    --page: 17 15 38;
+    --panel: 30 27 62;
+    --ink: 240 239 252;
+    --muted: 176 173 207;
+    --line: 58 54 100;
+    --field: 42 38 82;
+    --brand: 99 88 232;
+  }
+  body { @apply bg-page font-sans text-base text-ink antialiased; }
+  h2 { @apply text-balance text-[clamp(1.75rem,3.6vw,2.6rem)] font-extrabold leading-[1.12] tracking-tight; }
+  :focus-visible { outline: 3px solid #ffc928; outline-offset: 2px; }
+  summary::-webkit-details-marker { display: none; }
+}
+
+@layer components {
+  .wrap { @apply mx-auto w-full max-w-page px-4 sm:px-6; }
+  .band { @apply py-14 lg:py-20; }
+  .lead { @apply mt-3 max-w-2xl text-lg leading-relaxed text-muted; }
+  .btn { @apply inline-flex min-h-12 items-center justify-center rounded-xl px-5 text-base font-semibold; }
+  .link { @apply inline-flex min-h-11 items-center underline underline-offset-4 hover:text-ink; }
+  /* Ko'k maydon ikkala rejimda ham brend rangida, qorong'ida to'qroq. */
+  .hero { background: #4338ca; }
+  .dark .hero { background: #2c2585; }
+}

@@ -10,6 +10,7 @@ import { ValidationPipe, Logger } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 import { configuration } from './config/configuration';
+import { isAllowedOrigin } from './config/cors';
 
 async function bootstrap() {
   const config = configuration();
@@ -17,25 +18,20 @@ async function bootstrap() {
 
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
-    new FastifyAdapter({ logger: config.nodeEnv === 'development' }),
+    // Tunnel shu mashinada ishlaydi: usiz hamma so'rov 127.0.0.1 dan kelgandek ko'rinadi va
+    // rate limit barcha foydalanuvchiga bitta bo'lib qoladi. Faqat loopback proksiga ishonamiz.
+    new FastifyAdapter({ logger: config.nodeEnv === 'development', trustProxy: 'loopback' }),
   );
 
-  // CORS — allow localhost and all *.railway.app origins
   app.enableCors({
-    origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
-      const allowed =
-        !origin ||
-        origin.includes('localhost') ||
-        origin.endsWith('.railway.app') ||
-        origin === (process.env.WEB_URL || '');
-      callback(null, allowed);
-    },
+    origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) =>
+      callback(null, isAllowedOrigin(origin)),
     methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
     credentials: true,
   });
 
-  app.setGlobalPrefix('api/v1');
+  app.setGlobalPrefix('api');
 
   app.useGlobalPipes(
     new ValidationPipe({
@@ -58,8 +54,9 @@ async function bootstrap() {
     logger.log(`Swagger: http://localhost:${config.port}/api/docs`);
   }
 
-  await app.listen(config.port, '0.0.0.0');
-  logger.log(`API running on http://localhost:${config.port}/api/v1`);
+  app.enableShutdownHooks();
+  await app.listen(config.port, config.host);
+  logger.log(`API running on http://localhost:${config.port}/api`);
 }
 
 bootstrap();

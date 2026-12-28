@@ -227,12 +227,12 @@ DATABASE_URL=postgresql://expense_user:strong_password@localhost:5432/expense_tr
 REDIS_URL=redis://localhost:6379
 
 # API
-API_PORT=3001
+API_PORT=4340
 JWT_SECRET=use-openssl-rand-base64-32-to-generate
 JWT_REFRESH_SECRET=use-openssl-rand-base64-32-different
 
 # Web
-VITE_API_URL=http://localhost:3001
+VITE_API_URL=/api
 
 NODE_ENV=development
 ```
@@ -326,8 +326,8 @@ yarn workspace @expense-tracker/web dev
 
 ### 9. Tekshirish
 
-- **API:** <http://localhost:3001/api/v1>
-- **Swagger:** <http://localhost:3001/api/docs>
+- **API:** <http://localhost:4340/api>
+- **Swagger:** <http://localhost:4340/api/docs>
 - **Dashboard:** <http://localhost:3000>
 - **Bot:** Telegramda botingiz orqali
 
@@ -447,74 +447,74 @@ o'zi yaratadi, migratsiya kerak emas).
 
 ## 🔌 API Endpoints
 
-To'liq hujjatlar: <http://localhost:3001/api/docs>
+To'liq hujjatlar: <http://localhost:4340/api/docs>
 
 ### Auth
 
 ```
-POST   /api/v1/auth/telegram      # Telegram Login Widget orqali login
-POST   /api/v1/auth/bot-link      # Bot /login havolasi orqali login
-POST   /api/v1/auth/refresh       # Token yangilash
-POST   /api/v1/auth/logout        # Chiqish
-GET    /api/v1/auth/me            # Joriy foydalanuvchi
+POST   /api/auth/telegram      # Telegram Login Widget orqali login
+POST   /api/auth/bot-link      # Bot /login havolasi orqali login
+POST   /api/auth/refresh       # Token yangilash
+POST   /api/auth/logout        # Chiqish
+GET    /api/auth/me            # Joriy foydalanuvchi
 ```
 
 ### Expenses
 
 ```
-GET    /api/v1/expenses                    # List + filter (?type=EXPENSE|INCOME|ALL, default EXPENSE; ?search=)
-POST   /api/v1/expenses                    # Qo'shish
-GET    /api/v1/expenses/:id                # Bittasini olish
-PATCH  /api/v1/expenses/:id                # Yangilash (faqat muallif): amount, description, type,
+GET    /api/expenses                    # List + filter (?type=EXPENSE|INCOME|ALL, default EXPENSE; ?search=)
+POST   /api/expenses                    # Qo'shish
+GET    /api/expenses/:id                # Bittasini olish
+PATCH  /api/expenses/:id                # Yangilash (faqat muallif): amount, description, type,
                                            #   categoryId, accountId (null — olib tashlash), date "YYYY-MM-DD"
-DELETE /api/v1/expenses/:id                # O'chirish
-GET    /api/v1/expenses/stats/:groupId     # Statistika
+DELETE /api/expenses/:id                # O'chirish
+GET    /api/expenses/stats/:groupId     # Statistika
 ```
 
 ### Accounts
 
 ```
-GET    /api/v1/accounts?groupId=           # Hisoblar + balans (boshqaruv botda: /hisoblar)
+GET    /api/accounts?groupId=           # Hisoblar + balans (boshqaruv botda: /hisoblar)
 ```
 
 ### Analytics
 
 ```
-GET    /api/v1/analytics/dashboard/:groupId   # Dashboard stats
-GET    /api/v1/analytics/full/:groupId        # To'liq analytics
-GET    /api/v1/analytics/trends/:groupId      # Trendlar (kunlik/haftalik/oylik)
+GET    /api/analytics/dashboard/:groupId   # Dashboard stats
+GET    /api/analytics/full/:groupId        # To'liq analytics
+GET    /api/analytics/trends/:groupId      # Trendlar (kunlik/haftalik/oylik)
 ```
 
 ### Categories
 
 ```
-GET    /api/v1/categories                # Ro'yxat
-POST   /api/v1/categories                # Yaratish
-PATCH  /api/v1/categories/:id            # Yangilash
-DELETE /api/v1/categories/:id            # O'chirish
+GET    /api/categories                # Ro'yxat
+POST   /api/categories                # Yaratish
+PATCH  /api/categories/:id            # Yangilash
+DELETE /api/categories/:id            # O'chirish
 ```
 
 ### Groups
 
 ```
-GET    /api/v1/groups                    # Mening guruhlarim
-GET    /api/v1/groups/:id                # Bittasini olish
-GET    /api/v1/groups/:id/summary        # Statistika
-PATCH  /api/v1/groups/:id/settings       # Sozlamalar (admin)
+GET    /api/groups                    # Mening guruhlarim
+GET    /api/groups/:id                # Bittasini olish
+GET    /api/groups/:id/summary        # Statistika
+PATCH  /api/groups/:id/settings       # Sozlamalar (admin)
 ```
 
 ### Limits
 
 ```
-POST   /api/v1/limits                    # Limit o'rnatish
-GET    /api/v1/limits?groupId=&month=    # Ro'yxat (foydalanish bilan)
-DELETE /api/v1/limits/:id                # O'chirish
+POST   /api/limits                    # Limit o'rnatish
+GET    /api/limits?groupId=&month=    # Ro'yxat (foydalanish bilan)
+DELETE /api/limits/:id                # O'chirish
 ```
 
 ### Exports
 
 ```
-POST   /api/v1/exports/generate          # PDF/CSV/Excel yaratish
+POST   /api/exports/generate          # PDF/CSV/Excel yaratish
 ```
 
 ---
@@ -682,7 +682,7 @@ server {
     server_name api.yourdomain.com;
 
     location / {
-        proxy_pass http://localhost:3001;
+        proxy_pass http://localhost:4340;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
@@ -766,7 +766,7 @@ MIT License
 |--------|--------|
 | Bot xabarlarni ko'rmayapti | Privacy mode'ni o'chiring (@BotFather) |
 | `prisma generate` xatolik | `cd packages/database && npx prisma generate` |
-| Port 3001 band | `.env` da `API_PORT` ni o'zgartiring |
+| Port 4340 band | `.env` da `API_PORT` ni o'zgartiring |
 | CORS xatolik | API ning `main.ts` da `origin` ni qo'shing |
 | Redis ulanmayapti | `redis-cli ping` bilan tekshiring |
 

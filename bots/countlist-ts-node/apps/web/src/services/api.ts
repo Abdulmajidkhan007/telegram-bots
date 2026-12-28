@@ -2,10 +2,11 @@ import axios, { AxiosError } from 'axios';
 import { store } from '../store';
 import { logout, setTokens } from '../store/slices/auth.slice';
 
-const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+// Prefiksi bilan: '/api' (shu domen) yoki 'https://host/api'.
+const BASE_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
 
 export const api = axios.create({
-  baseURL: `${BASE_URL}/api/v1`,
+  baseURL: BASE_URL,
   headers: { 'Content-Type': 'application/json' },
   withCredentials: false,
 });
@@ -54,7 +55,7 @@ api.interceptors.response.use(
       }
 
       try {
-        const { data } = await axios.post(`${BASE_URL}/api/v1/auth/refresh`, { refreshToken });
+        const { data } = await axios.post(`${BASE_URL}/auth/refresh`, { refreshToken });
         store.dispatch(setTokens({ accessToken: data.data.accessToken, refreshToken: data.data.refreshToken }));
         processQueue(null, data.data.accessToken);
         original.headers.Authorization = `Bearer ${data.data.accessToken}`;
