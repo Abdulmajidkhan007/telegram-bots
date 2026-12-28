@@ -47,6 +47,7 @@ export function registerMessageHandlers(
     try {
       if (await handleAccountText(ctx, accountService, text)) return;
       if (await entryUi.handleNewCategoryText(ctx, text)) return;
+      if (await entryUi.handleReplyNote(ctx, text)) return;
     } catch (err) {
       logger.error('Kutilayotgan qadam (hisob/kategoriya) xatosi:', err);
       ctx.session = {};

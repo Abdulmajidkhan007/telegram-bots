@@ -1,4 +1,4 @@
-import { Telegraf, Markup } from 'telegraf';
+import { Telegraf, Telegram, Markup } from 'telegraf';
 import { PrismaClient } from '@prisma/client';
 import { localDateInTz } from '@expense-tracker/shared';
 import { BotContext } from '../types/context';
@@ -30,6 +30,8 @@ import {
   entryKeyboard,
   formatEntryText,
 } from '../utils/entry-format';
+
+const NOTE_MAX = 200;
 
 const NOT_ALLOWED =
   "O'zgartirib bo'lmadi: faqat yozgan odam, 24 soat ichida va bekor qilinmagan yozuvni o'zgartira oladi.";
@@ -98,6 +100,15 @@ export class EntryUi {
     });
   }
 
+  /** Chatga yangi xabar sifatida (ctx'siz — masalan Tez bildirishnomasidan kelgan yozuv). */
+  async postNew(telegram: Telegram, chatId: number | string, groupId: string, timezone: string | null, expenseId: string, prefix = ''): Promise<void> {
+    const tz = groupTimeZone(timezone);
+    const v = await this.view(expenseId, groupId, tz);
+    if (!v) throw new Error(`Yangi yozuv topilmadi: ${expenseId}`);
+    const kb = entryKeyboard(v, await this.accountOptions(groupId));
+    await telegram.sendMessage(chatId, formatEntryText(v, todayIn(tz), prefix), markup(kb));
+  }
+
   /** Bir xabardan ≥2 yozuv: bitta umumiy javob va "Hammasini bekor qilish" tugmasi. */
   async replyBatch(
     ctx: BotContext,
@@ -125,14 +136,15 @@ export class EntryUi {
   }
 
   /** Mavjud xabarni yangilangan yozuv bilan qayta chizadi. */
-  async rerender(ctx: BotContext, expenseId: string, messageId?: number): Promise<void> {
+  async rerender(ctx: BotContext, expenseId: string, messageId?: number, oldText?: string): Promise<void> {
     if (!ctx.dbGroup || !ctx.chat) return;
     const tz = groupTimeZone(ctx.dbGroup.timezone);
     const v = await this.view(expenseId, ctx.dbGroup.id, tz);
     if (!v) return;
-    const old = ctx.callbackQuery?.message && 'text' in ctx.callbackQuery.message ? ctx.callbackQuery.message.text : '';
-    // Ovozli yozuvda birinchi qator "🎙 matn" — uni saqlab qolamiz.
-    const prefix = old.startsWith('🎙') ? old.split('\n\n')[0] + '\n\n' : '';
+    const old = oldText ??
+      (ctx.callbackQuery?.message && 'text' in ctx.callbackQuery.message ? ctx.callbackQuery.message.text : '');
+    // Ovozli ("🎙 matn") va Tez ("📲 ...") yozuvlarining bosh qismi saqlanadi — manbasi ko'rinib tursin.
+    const prefix = /^(🎙|📲)/u.test(old) ? old.split('\n\n')[0] + '\n\n' : '';
     const text = formatEntryText(v, todayIn(tz), prefix);
     const kb = markup(entryKeyboard(v, await this.accountOptions(ctx.dbGroup.id)));
     const edit = messageId
@@ -167,6 +179,33 @@ export class EntryUi {
       },
       change,
     );
+  }
+
+  /**
+   * Bot yozuv xabariga REPLY qilingan matn — yozuvning izohi (sababi) bo'ladi.
+   * Yozuv id'si xabar tugmalarining callback_data'sidan olinadi (bazada xabar id saqlanmaydi).
+   * true — matn shu yerda ishlandi.
+   */
+  async handleReplyNote(ctx: BotContext, text: string): Promise<boolean> {
+    const msg = ctx.message;
+    const reply = msg && 'reply_to_message' in msg ? msg.reply_to_message : undefined;
+    if (!reply || reply.from?.id !== ctx.botInfo.id || !ctx.dbGroup || !ctx.dbUser) return false;
+    const rows = 'reply_markup' in reply ? reply.reply_markup?.inline_keyboard ?? [] : [];
+    let expenseId: string | null = null;
+    for (const b of rows.flat()) {
+      const data = 'callback_data' in b ? b.callback_data : '';
+      const m = TX_CAT_MENU_RE.exec(data) ?? TX_DATE_MENU_RE.exec(data) ?? TX_BACK_RE.exec(data);
+      if (m) { expenseId = m[1]; break; }
+    }
+    if (!expenseId) return false;
+
+    const note = text.replace(/\s+/g, ' ').trim().slice(0, NOTE_MAX);
+    if (!(await this.change(ctx, expenseId, { description: note }))) {
+      await ctx.reply(NOT_ALLOWED);
+      return true;
+    }
+    await this.rerender(ctx, expenseId, reply.message_id, 'text' in reply ? reply.text : '');
+    return true;
   }
 
   /**

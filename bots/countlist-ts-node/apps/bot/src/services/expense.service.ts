@@ -36,9 +36,11 @@ export class ExpenseService {
     timeZone: string;
     telegramMsgId?: bigint;
     source?: 'TEXT' | 'VOICE';
+    /** Parse uchun matn (rawText'dan farqli bo'lsa: masalan Tez bildirishnomasi → "4000 Beeline"). */
+    entryText?: string;
   }): Promise<CreateResult | null> {
     const today = localDateInTz(new Date(), params.timeZone);
-    const parsed = parseQuickEntry(params.rawText, today);
+    const parsed = parseQuickEntry(params.entryText ?? params.rawText, today);
     if (!parsed) return null;
     if ('error' in parsed) return { ok: false, error: parsed.error };
     const entry = parsed.entry;
@@ -192,9 +194,10 @@ export class ExpenseService {
    */
   async updateByAuthor(
     params: { expenseId: string; userId: string; groupId: string; notBefore: Date },
-    change: { accountId?: string; categoryId?: string; date?: LocalDate },
+    change: { accountId?: string; categoryId?: string; date?: LocalDate; description?: string },
   ): Promise<boolean> {
     const data: Prisma.ExpenseUncheckedUpdateManyInput = {};
+    if (change.description) data.description = change.description;
     if (change.accountId) data.accountId = change.accountId;
     if (change.categoryId) data.categoryId = change.categoryId;
     if (change.date) Object.assign(data, dateColumns(localDateToStorage(change.date), change.date));
