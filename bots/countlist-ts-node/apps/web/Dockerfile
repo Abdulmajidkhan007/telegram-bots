@@ -11,14 +11,14 @@ COPY packages/shared/ ./packages/shared/
 COPY apps/web/ ./apps/web/
 
 # VITE_API_URL is passed at build time via Railway build argument
-ARG VITE_API_URL=https://your-api.railway.app
+ARG VITE_API_URL=/api
 ENV VITE_API_URL=$VITE_API_URL
 
 RUN cd apps/web && npx vite build
 
 # ── Serve with nginx ──────────────────────────────────────────
 FROM nginx:alpine AS runner
-COPY --from=builder /app/apps/web/dist /usr/share/nginx/html
+COPY --from=builder /app/apps/web/dist /usr/share/nginx/html/app
 COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf
 
 EXPOSE 80
