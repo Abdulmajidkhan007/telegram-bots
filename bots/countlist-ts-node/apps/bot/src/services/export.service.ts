@@ -7,18 +7,21 @@ function typeLabel(type: TransactionType): string {
 export class ExportService {
   constructor(private prisma: PrismaClient) {}
 
-  private async getExpenses(groupId: string) {
+  private async getExpenses(groupId: string, range?: { from: Date | null; to: Date | null }) {
+    const date = range && (range.from || range.to)
+      ? { ...(range.from ? { gte: range.from } : {}), ...(range.to ? { lt: range.to } : {}) }
+      : undefined;
     return this.prisma.expense.findMany({
       // Daromad ham eksportga tushadi — "Turi" ustuni ajratadi.
-      where: { groupId, status: 'ACTIVE' },
+      where: { groupId, status: 'ACTIVE', ...(date ? { date } : {}) },
       include: { category: true, user: true, account: true },
       orderBy: { date: 'desc' },
       take: 5000,
     });
   }
 
-  async generateCsv(groupId: string): Promise<Buffer> {
-    const expenses = await this.getExpenses(groupId);
+  async generateCsv(groupId: string, range?: { from: Date | null; to: Date | null }): Promise<Buffer> {
+    const expenses = await this.getExpenses(groupId, range);
     const lines = ['Sana,Turi,Miqdor,Valyuta,Tavsif,Kategoriya,Hisob,Foydalanuvchi'];
 
     for (const e of expenses) {
@@ -33,10 +36,10 @@ export class ExportService {
     return Buffer.from('﻿' + lines.join('\n'), 'utf-8');
   }
 
-  async generateExcel(groupId: string): Promise<Buffer> {
+  async generateExcel(groupId: string, range?: { from: Date | null; to: Date | null }): Promise<Buffer> {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const ExcelJS = require('exceljs');
-    const expenses = await this.getExpenses(groupId);
+    const expenses = await this.getExpenses(groupId, range);
 
     const workbook = new ExcelJS.Workbook();
     workbook.creator = 'Expense Tracker Bot';

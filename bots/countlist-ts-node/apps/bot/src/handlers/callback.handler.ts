@@ -3,9 +3,11 @@ import { PrismaClient } from '@prisma/client';
 import { BotContext } from '../types/context';
 import { ExpenseService } from '../services/expense.service';
 import { ExportService } from '../services/export.service';
-import { statsNavKeyboard, mainInlineKeyboard, exportKeyboard } from '../keyboards/main.keyboard';
+import { statsNavKeyboard, mainInlineKeyboard, exportKeyboard, exportPeriodKeyboard } from '../keyboards/main.keyboard';
+import { EXPORT_PERIOD_LABELS, exportRange, isExportPeriod } from '../utils/export-period';
 import { escapeMarkdownV2 } from '../commands/stats.command';
 import { logger } from '../utils/logger';
+import { groupTimeZone, todayIn } from '../utils/group-time';
 import { sendCategoryList } from '../commands/categories.command';
 import { sendUserList, sendGroupList } from '../commands/admin.command';
 import { formatAmount } from '@expense-tracker/shared';
@@ -75,32 +77,37 @@ export function registerCallbackHandlers(
     );
   });
 
-  bot.action(/^export:(pdf|csv|excel):(.+)$/, async (ctx) => {
-    const format = ctx.match[1] as 'pdf' | 'csv' | 'excel';
-    const groupId = ctx.match[2];
+  // export:<format> — davr menyusi; export:<format>:<davr> — fayl. Eski tugmalar (export:csv:<groupId>,
+  // export:pdf:...) ham davr menyusiga tushadi.
+  bot.action(/^export:(pdf|csv|excel)(?::([A-Za-z0-9_-]{1,40}))?$/, async (ctx) => {
+    if (!ctx.dbGroup) return ctx.answerCbQuery('Bu faqat guruhda ishlaydi.');
+    const format = ctx.match[1] === 'csv' ? 'csv' : 'excel';
+    const period = ctx.match[2];
 
-    await ctx.answerCbQuery(`⏳ ${format.toUpperCase()} tayyorlanmoqda...`);
-
-    if (format === 'pdf') {
-      await ctx.reply('❌ PDF export hozircha mavjud emas.\nIltimos CSV yoki Excel formatini tanlang.');
+    if (!isExportPeriod(period)) {
+      await ctx.answerCbQuery();
+      await ctx.editMessageText('📤 Qaysi davr uchun yuklaymiz?', exportPeriodKeyboard(format))
+        .catch(() => ctx.reply('📤 Qaysi davr uchun yuklaymiz?', exportPeriodKeyboard(format)));
       return;
     }
 
+    await ctx.answerCbQuery(`⏳ ${EXPORT_PERIOD_LABELS[period]} tayyorlanmoqda...`);
+    const groupId = ctx.dbGroup.id;
+    const range = exportRange(period, todayIn(groupTimeZone(ctx.dbGroup.timezone)));
     const progressMsg = await ctx.reply(`⏳ ${format.toUpperCase()} fayli tayyorlanmoqda...`);
+    const dropProgress = () => ctx.telegram.deleteMessage(ctx.chat!.id, progressMsg.message_id)
+      .catch((e) => logger.warn(`Progress xabari o'chmadi: ${e?.message ?? e}`));
 
     try {
       const buf = format === 'csv'
-        ? await exportService.generateCsv(groupId)
-        : await exportService.generateExcel(groupId);
-
+        ? await exportService.generateCsv(groupId, range)
+        : await exportService.generateExcel(groupId, range);
       const ext = format === 'csv' ? 'csv' : 'xlsx';
-      const filename = `xarajatlar_${new Date().toISOString().split('T')[0]}.${ext}`;
-
-      await ctx.replyWithDocument(Input.fromBuffer(buf, filename));
-      await ctx.telegram.deleteMessage(ctx.chat!.id, progressMsg.message_id).catch(() => {});
+      await ctx.replyWithDocument(Input.fromBuffer(buf, `xarajatlar_${range.tag}.${ext}`));
+      await dropProgress();
     } catch (err) {
       logger.error('Export error:', err);
-      await ctx.telegram.deleteMessage(ctx.chat!.id, progressMsg.message_id).catch(() => {});
+      await dropProgress();
       await ctx.reply(`❌ Export xatosi: ${err instanceof Error ? err.message : String(err)}`);
     }
   });
