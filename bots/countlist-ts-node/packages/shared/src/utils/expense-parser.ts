@@ -343,6 +343,28 @@ export function parseQuickEntry(text: string, today: LocalDate): QuickEntryParse
   return plain ? { ok: true, entry: { ...plain, date: null } } : null;
 }
 
+/** Izohsiz summaga qo'yiladigan nom ("55 ming"). */
+export const NO_NOTE = 'Izohsiz';
+
+const BARE_RE = new RegExp(`^(${NUM})\\s*(${MULT})?\\s*(${CUR})?$`, 'iu');
+
+/**
+ * Faqat summa: "55ming", "kecha 10 ming", "+2 mln". Ko'paytiruvchi yoki valyuta shart: yolg'iz
+ * "55000" kod yoki raqam bo'lishi mumkin. parseQuickEntry ga qo'shilmagan: ko'p yozuvli xabarda
+ * izohsiz bo'lak alohida yozuv bo'lib ketmasin.
+ */
+export function parseBareAmount(text: string, today: LocalDate): QuickEntryParse {
+  const token = extractDateToken(text.trim(), today);
+  const t = token.text.trim();
+  const sign = t.match(SIGN_RE);
+  const m = (sign ? t.slice(sign[0].length) : t).match(BARE_RE);
+  if (!m || (!m[2] && !m[3])) return null;
+  const parsed = build(m[1], m[2], m[3], NO_NOTE);
+  if (!parsed) return null;
+  if (token.error) return { ok: false, error: token.error };
+  return { ok: true, entry: { ...parsed, kind: sign?.[1] === '+' ? 'income' : 'expense', date: token.date } };
+}
+
 /**
  * "Humo 1,5 mln" → { name: "Humo", amount: 1500000 }. Hisob qo'shishda
  * boshlang'ich balans uchun. Nom harf registri saqlanadi (parser kichik

@@ -50,7 +50,7 @@ Bot: ✅ Xarajat qo'shildi
 
 ### 🤖 Telegram Bot
 
-- ✅ **Tezkor kiritish** — tugma bosmasdan, guruhda shunchaki yozing: `- 10 ming taksiga`, `500000 so'm`, `2 mln`, `50k`, `10 тысяч такси`, summa oxirida ham: `taksi 15000`
+- ✅ **Tezkor kiritish** — tugma bosmasdan, guruhda shunchaki yozing: `- 10 ming taksiga`, `500000 so'm`, `2 mln`, `50k`, `10 тысяч такси`, summa oxirida ham: `taksi 15000`. Izohsiz ham bo'ladi: `55ming` (kategoriya keyin tanlanadi). Chek rasmi ostidagi yozuv ham o'qiladi
 - ✅ **Daromad** — `+2 mln oylik` (`+` belgisi bilan; xarajat hisobotlariga aralashmaydi, `/month` da alohida qator)
 - ✅ **Eski sana** — `kecha 30k non`, `o'tgan kuni ...`, `3 kun oldin ...`, `вчера ...`, `12.10 non 8000`, `05.10.2026 ...`; yoki yozuv ostidagi **📅 Sana** tugmasi (oxirgi 7 kun). Kelajak sanasi qabul qilinmaydi
 - ✅ **💳 Hisoblar** (`/hisoblar`) — karta/naqd, boshlang'ich qoldiq, balans (boshlang'ich + daromad − xarajat), ⭐ asosiy, ⬆️ tartib, 🔒 yopish (o'chirilmaydi) / 👁 qayta ochish, «Nol hisoblarni yopish»
