@@ -59,6 +59,58 @@ export function registerMessageHandlers(
   prisma: PrismaClient,
   billing: BillingService,
 ): void {
+  async function saveEntry(ctx: BotContext, text: string, messageId: number, explain: boolean): Promise<void> {
+    if (!ctx.dbGroup || !ctx.dbUser) return;
+    try {
+      const many = await expenseService.createManyFromText({
+        rawText: text,
+        userId: ctx.dbUser.id,
+        groupId: ctx.dbGroup.id,
+        timeZone: groupTimeZone(ctx.dbGroup.timezone),
+        telegramMsgId: BigInt(messageId),
+      });
+      if (many) {
+        if ('error' in many) {
+          await ctx.reply(dateErrorText(many.error), { reply_parameters: { message_id: messageId } });
+          return;
+        }
+        await entryUi.replyBatch(ctx, many, messageId);
+        return;
+      }
+
+      const result = await expenseService.createFromText({
+        rawText: text,
+        userId: ctx.dbUser.id,
+        groupId: ctx.dbGroup.id,
+        timeZone: groupTimeZone(ctx.dbGroup.timezone),
+        telegramMsgId: BigInt(messageId),
+      });
+      if (!result) {
+        if (explain) await replyUnparsed(ctx, text);
+        return;
+      }
+      if ('error' in result) {
+        await ctx.reply(dateErrorText(result.error), { reply_parameters: { message_id: messageId } });
+        return;
+      }
+      await entryUi.reply(ctx, result.expense.id, messageId);
+    } catch (error) {
+      // Foydalanuvchi yozildi deb o'ylamasin: jim qolish o'rniga sababini aytamiz.
+      logger.error('Message handler error:', error);
+      await ctx.reply("❌ Yozuv saqlanmadi (server xatosi). Birozdan keyin qayta yuboring.", {
+        reply_parameters: { message_id: messageId },
+      }).catch((err) => logger.error(`Xato xabari ham yuborilmadi: ${err?.message ?? err}`));
+    }
+  }
+
+  // Rasm ostidagi yozuv: chek rasmi + "55ming". Uzatilgan rasm (reklama, e'lon) yozuv emas;
+  // tushunilmagan izohga javob berilmaydi, rasm osti ko'pincha oddiy gap.
+  bot.on('photo', async (ctx, next) => {
+    const text = ctx.message.caption?.trim();
+    if (ctx.chat.type === 'private' || !text || text.startsWith('/') || 'forward_origin' in ctx.message) return next();
+    await saveEntry(ctx, text, ctx.message.message_id, false);
+  });
+
   bot.on('text', async (ctx) => {
     const text = ctx.message.text.trim();
     if (!text || text.startsWith('/')) return;
@@ -117,46 +169,7 @@ export function registerMessageHandlers(
     if (!ctx.dbGroup || !ctx.dbUser) return;
     if (text.length < 3) return;
 
-    try {
-      const many = await expenseService.createManyFromText({
-        rawText: text,
-        userId: ctx.dbUser.id,
-        groupId: ctx.dbGroup.id,
-        timeZone: groupTimeZone(ctx.dbGroup.timezone),
-        telegramMsgId: BigInt(ctx.message.message_id),
-      });
-      if (many) {
-        if ('error' in many) {
-          await ctx.reply(dateErrorText(many.error), { reply_parameters: { message_id: ctx.message.message_id } });
-          return;
-        }
-        await entryUi.replyBatch(ctx, many, ctx.message.message_id);
-        return;
-      }
-
-      const result = await expenseService.createFromText({
-        rawText: text,
-        userId: ctx.dbUser.id,
-        groupId: ctx.dbGroup.id,
-        timeZone: groupTimeZone(ctx.dbGroup.timezone),
-        telegramMsgId: BigInt(ctx.message.message_id),
-      });
-      if (!result) {
-        await replyUnparsed(ctx, text);
-        return;
-      }
-      if ('error' in result) {
-        await ctx.reply(dateErrorText(result.error), { reply_parameters: { message_id: ctx.message.message_id } });
-        return;
-      }
-      await entryUi.reply(ctx, result.expense.id, ctx.message.message_id);
-    } catch (error) {
-      // Foydalanuvchi yozildi deb o'ylamasin: jim qolish o'rniga sababini aytamiz.
-      logger.error('Message handler error:', error);
-      await ctx.reply("❌ Yozuv saqlanmadi (server xatosi). Birozdan keyin qayta yuboring.", {
-        reply_parameters: { message_id: ctx.message.message_id },
-      }).catch((err) => logger.error(`Xato xabari ham yuborilmadi: ${err?.message ?? err}`));
-    }
+    await saveEntry(ctx, text, ctx.message.message_id, true);
   });
 
   if (config.voice) {

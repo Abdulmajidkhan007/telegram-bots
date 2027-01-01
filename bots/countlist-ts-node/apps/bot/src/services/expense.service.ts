@@ -4,6 +4,7 @@ import {
   getWeekNumber,
   getDayOfYear,
   dateColumns,
+  parseBareAmount,
   parseQuickEntry,
   parseMultiEntry,
   localDateInTz,
@@ -40,7 +41,11 @@ export class ExpenseService {
     entryText?: string;
   }): Promise<CreateResult | null> {
     const today = localDateInTz(new Date(), params.timeZone);
-    const parsed = parseQuickEntry(params.entryText ?? params.rawText, today);
+    // Ovozda izohsiz summa oddiy gap bo'lishi mumkin, shuning uchun faqat yozma xabarda.
+    const typed = !params.entryText && params.source !== 'VOICE';
+    const parsed =
+      parseQuickEntry(params.entryText ?? params.rawText, today) ??
+      (typed ? parseBareAmount(params.rawText, today) : null);
     if (!parsed) return null;
     if ('error' in parsed) return { ok: false, error: parsed.error };
     const entry = parsed.entry;
